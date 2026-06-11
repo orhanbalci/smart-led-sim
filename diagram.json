@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "author": "Orhan Balci",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-c3-devkitm-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-neopixel-matrix",
+      "id": "leds",
+      "top": -80,
+      "left": 220,
+      "attrs": {
+        "rows": "1",
+        "cols": "60"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_prev",
+      "top": 100,
+      "left": 220,
+      "attrs": { "color": "blue" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_next",
+      "top": 100,
+      "left": 320,
+      "attrs": { "color": "green" }
+    }
+  ],
+  "connections": [
+    [ "esp:GND.1",  "leds:GND", "black",  [] ],
+    [ "esp:3V3",    "leds:VCC", "red",    [] ],
+    [ "esp:8",      "leds:DIN", "green",  [] ],
+
+    [ "btn_prev:1.l", "esp:GND.1", "black", [] ],
+    [ "btn_prev:2.r", "esp:4",     "blue",  [] ],
+
+    [ "btn_next:1.l", "esp:GND.1", "black", [] ],
+    [ "btn_next:2.r", "esp:5",     "green", [] ]
+  ],
+  "dependencies": {}
+}

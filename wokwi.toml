@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = "target/riscv32imc-unknown-none-elf/release/examples/effect_demo"
+elf = "target/riscv32imc-unknown-none-elf/release/examples/effect_demo"
