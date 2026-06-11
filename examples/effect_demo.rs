@@ -67,17 +67,26 @@ async fn main(_spawner: Spawner) -> ! {
     let mut fx: StripFx<NUM_LEDS> = StripFx::new(200);
     let mut idx = 0usize;
     apply_effect(&mut fx, Effect::ALL[idx]);
-    println!("[{:>2}/{}] {}", idx + 1, Effect::ALL.len(), Effect::ALL[idx].name());
+    println!(
+        "[{:>2}/{}] {}",
+        idx + 1,
+        Effect::ALL.len(),
+        Effect::ALL[idx].name()
+    );
 
     let boot_instant = Instant::now();
 
     loop {
-        // ── Buttons: edge-detect a press (high -> low transition) ──────────
         let prev_is_low = btn_prev.is_low();
         if prev_is_low && !prev_was_low {
             idx = idx.checked_sub(1).unwrap_or(Effect::ALL.len() - 1);
             apply_effect(&mut fx, Effect::ALL[idx]);
-            println!("[{:>2}/{}] {}", idx + 1, Effect::ALL.len(), Effect::ALL[idx].name());
+            println!(
+                "[{:>2}/{}] {}",
+                idx + 1,
+                Effect::ALL.len(),
+                Effect::ALL[idx].name()
+            );
         }
         prev_was_low = prev_is_low;
 
@@ -85,11 +94,15 @@ async fn main(_spawner: Spawner) -> ! {
         if next_is_low && !next_was_low {
             idx = (idx + 1) % Effect::ALL.len();
             apply_effect(&mut fx, Effect::ALL[idx]);
-            println!("[{:>2}/{}] {}", idx + 1, Effect::ALL.len(), Effect::ALL[idx].name());
+            println!(
+                "[{:>2}/{}] {}",
+                idx + 1,
+                Effect::ALL.len(),
+                Effect::ALL[idx].name()
+            );
         }
         next_was_low = next_is_low;
 
-        // ── Render current effect ───────────────────────────────────────────
         let now_ms = boot_instant.elapsed().as_millis();
         if fx.service(now_ms) {
             leds.write(fx.iter()).ok();

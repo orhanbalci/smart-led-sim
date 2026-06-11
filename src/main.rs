@@ -33,8 +33,8 @@ use embassy_time::{Duration, Instant, Timer};
 
 use esp_backtrace as _;
 use esp_hal::{
-    interrupt::software::SoftwareInterruptControl, rmt::Rmt, time::Rate,
-    timer::timg::TimerGroup, Config,
+    interrupt::software::SoftwareInterruptControl, rmt::Rmt, time::Rate, timer::timg::TimerGroup,
+    Config,
 };
 use esp_hal_smartled::{smart_led_buffer, SmartLedsAdapter};
 use esp_println::println;
@@ -51,8 +51,8 @@ esp_bootloader_esp_idf::esp_app_desc!();
 const NUM_LEDS: usize = 16;
 
 // Cron expressions (6-field: sec min hour dom month dow)
-const CRON_RAINBOW:  &str = "0 * * * * *";  // top of every minute
-const CRON_BREATHE:  &str = "30 * * * * *"; // 30s past every minute
+const CRON_RAINBOW: &str = "0 * * * * *"; // top of every minute
+const CRON_BREATHE: &str = "30 * * * * *"; // 30s past every minute
 const CRON_WARM_DIM: &str = "0 0 22 * * *"; // 22:00 every day
 
 // ── Effect state ─────────────────────────────────────────────────────────────
@@ -81,8 +81,8 @@ async fn main(_spawner: Spawner) -> ! {
     let mut leds = SmartLedsAdapter::new(rmt.channel0, peripherals.GPIO8, &mut rmt_buffer);
 
     // Parse cron expressions once at boot — ferrocron does this in O(1), no alloc
-    let cron_rainbow  = CronExpr::parse(CRON_RAINBOW).expect("bad cron");
-    let cron_breathe  = CronExpr::parse(CRON_BREATHE).expect("bad cron");
+    let cron_rainbow = CronExpr::parse(CRON_RAINBOW).expect("bad cron");
+    let cron_breathe = CronExpr::parse(CRON_BREATHE).expect("bad cron");
     let cron_warm_dim = CronExpr::parse(CRON_WARM_DIM).expect("bad cron");
 
     println!("embedded-home-light started");
@@ -102,27 +102,14 @@ async fn main(_spawner: Spawner) -> ! {
     // Track the last unix timestamp at which each cron expression fired.
     // Initialised to 0 so every expression is eligible to fire immediately
     // on the first tick that satisfies it.
-    let mut last_rainbow:  i64 = 0;
-    let mut last_breathe:  i64 = 0;
+    let mut last_rainbow: i64 = 0;
+    let mut last_breathe: i64 = 0;
     let mut last_warm_dim: i64 = 0;
 
     loop {
-        // ── Simulated current time ────────────────────────────────────────
         let elapsed_secs = boot_instant.elapsed().as_secs();
-        let now_unix     = (sim_base_unix + elapsed_secs) as i64;
-        let _now_dt       = DateTime::from_unix_timestamp(now_unix);
-
-        // ── Cron scheduling ───────────────────────────────────────────────
-        //
-        // Pattern: fire when now >= next_after(last_fired).
-        //
-        // This is robust to loop jitter and missed ticks — it doesn't matter
-        // whether we check at exactly the right millisecond, only that we
-        // eventually pass the scheduled time. Once fired, last_* is updated
-        // to now_unix so the same second can't trigger again.
-        //
-        // ferrocron::next_after() is pure integer arithmetic — no alloc,
-        // runs in <1µs on ESP32-C3.
+        let now_unix = (sim_base_unix + elapsed_secs) as i64;
+        let _now_dt = DateTime::from_unix_timestamp(now_unix);
 
         let last_rainbow_dt = DateTime::from_unix_timestamp(last_rainbow);
         if let Some(next) = cron_rainbow.next_after(last_rainbow_dt) {
@@ -151,21 +138,24 @@ async fn main(_spawner: Spawner) -> ! {
             }
         }
 
-        // ── Render current effect ─────────────────────────────────────────
         match current_effect {
             // Rainbow: sweep hue across all LEDs using lib8tion's scale8
             Effect::Rainbow => {
                 let base_hue = (tick & 0xFF) as u8;
                 for (i, led) in data.iter_mut().enumerate() {
                     let hue = base_hue.wrapping_add((i as u8).wrapping_mul(16));
-                    *led = hsv2rgb(Hsv { hue, sat: 240, val: 200 });
+                    *led = hsv2rgb(Hsv {
+                        hue,
+                        sat: 240,
+                        val: 200,
+                    });
                 }
             }
 
             // Breathe: all LEDs white, brightness shaped by lib8tion sinusoidal easing
             Effect::Breathe => {
                 // tick runs 0-255 per breath cycle; ease8_in_out_quad gives smooth bell curve
-                let phase     = ((tick / 2) & 0xFF) as u8;
+                let phase = ((tick / 2) & 0xFF) as u8;
                 let raw_brightness = ease8_in_out_quad(phase);
                 // scale8: saturating 8-bit multiply — lib8tion's core primitive
                 let b = scale8(raw_brightness, Fract8(220));
@@ -179,13 +169,12 @@ async fn main(_spawner: Spawner) -> ! {
                 let warm = RGB8 {
                     r: scale8(255, Fract8(38)),
                     g: scale8(120, Fract8(38)),
-                    b: scale8(20,  Fract8(38)),
+                    b: scale8(20, Fract8(38)),
                 };
                 data.fill(warm);
             }
         }
 
-        // ── Write to strip ────────────────────────────────────────────────
         leds.write(data.iter().cloned()).ok();
 
         tick = tick.wrapping_add(1);
